@@ -118,13 +118,14 @@ kbd{font:13px ui-monospace,monospace;border:1px solid currentColor;border-radius
     <li>마지막까지 살아남은 사람이 이겨요. 3명 이상이면 공격은 살아 있는 상대에게 돌아가며 가요. 한 방에 최대 12명.</li>
     <li>채팅은 아래 입력칸에 쓰고 Enter. 게임 조작으로 돌아가려면 Esc 를 누르세요.</li>
     <li>같이 하려면 방을 만들고 "링크 복사"를 눌러 친구에게 보내세요. 링크를 열면 바로 그 방에 들어와요.</li>
+    <li>친구 화면 아래 버전(예: v7)이 내 화면과 다르면 친구에게 새로고침을 부탁하세요.</li>
   </ul>
 </details>
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="mqtt.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const COLS=10,ROWS=22,HID=2,MAXP=12;
+const COLS=10,ROWS=22,HID=2,MAXP=12,VER='v7';
 const COL=['','#3cc7dc','#4a74e8','#f2902a','#f6c823','#53c46b','#a35ae8','#e8474b','#7b7480'];
 const TYPES='IJLOSTZ';
 const BASE={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
@@ -359,7 +360,7 @@ async function joinRoom(c){
   H={hp:'lobby',hr:0,hs:0,hpl:[],hw:'',endAt:0};lastH=null;wasHost=false;
   try{location.hash='room-'+c}catch(e){}
   r.onPeers(onRoomPeers,()=>{setNet('연결이 끊겼어요')});
-  r.onConnection(ok=>setNet(ok?'연결됨':'다시 연결 중…'));
+  r.onConnection(ok=>setNet(ok?'연결됨 · '+VER:'다시 연결 중…'));
   room.presence({nm:name,in:c}).catch(()=>{});
   mode='wait';renderOverlay();renderOpps();
   await new Promise(res=>setTimeout(res,room.noList?250:1200));if(nr!==r)return;
@@ -406,7 +407,7 @@ function fillOv(){
     setT('cd',code.toUpperCase());const ul=$('pl');ul.textContent='';const h=hostPeer(),ps=players();
     for(const p of ps){const li=document.createElement('li');const a=document.createElement('span');a.textContent=(clean(p.presence.nm)||'이름 없음')+(p.sameTab?' (나)':'');const b=document.createElement('span');b.textContent=(h&&h.peer===p.peer?'방장 · ':'')+'★'+(Number(p.presence.w)|0);li.append(a,b);ul.append(li)}
     const host=amHost(),n=ps.length;$('st').hidden=!host;$('st').textContent=n>1?'대결 시작 ('+n+'명)':'혼자 먼저 해 보기';
-    setT('sth',!joinedAt?'방에 자리 잡는 중…':host?(n>1?'모두 모이면 시작을 눌러요.':'친구가 들어오면 대결이 돼요.'):'방장이 시작하길 기다리는 중이에요.');
+    setT('sth',!joinedAt?'방에 자리 잡는 중…':host?(n>1?'모두 모이면 시작을 눌러요.':'친구가 들어오면 대결이 돼요. 코드를 보낸 뒤 꼭 이 화면으로 돌아와 주세요.'):'방장이 시작하길 기다리는 중이에요.');
   }
   if(mode==='over')setT('res',resultText);
   if(mode==='soloover')setT('sres','점수 '+(G?G.score.toLocaleString('ko-KR'):0)+' · '+(G?G.lines:0)+'줄');
@@ -434,43 +435,59 @@ function mqttRoom(){return{noList:true,peers:()=>[],presence:()=>Promise.resolve
 function mqttJoin(name){
   const me=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
   const base='blkdg/v2/'+name+'/';
-  let mine={},others=new Map(),heard=new Map(),pcb=()=>{},ccb=()=>{},closed=false,sendT=0,lastPub=0;
+  let mine={},others=new Map(),heard=new Map(),pcb=()=>{},ccb=()=>{},closed=false,sendT=0,lastPub=0,cli=null,nonce='',ready=false,readyRes=null,hiddenAt=0;
   const fire=()=>{try{pcb()}catch(e){console.error(e)}};
   const status=ok=>{try{ccb(ok)}catch(e){}};
-  const cli=mqtt.connect(BROKER,{clientId:'blk_'+me,keepalive:15,reconnectPeriod:1500,connectTimeout:8000,clean:true,
-    will:{topic:base+'bye/'+me,payload:'1',qos:0,retain:false}}); // 창을 그냥 닫아도 서버가 대신 '나감'을 알려 준다
-  function pub(){if(sendT){clearTimeout(sendT);sendT=0}if(closed||!cli.connected)return;lastPub=Date.now();cli.publish(base+'p/'+me,JSON.stringify(mine))}
+  function pub(){if(sendT){clearTimeout(sendT);sendT=0}if(closed||!cli||!cli.connected)return;lastPub=Date.now();cli.publish(base+'p/'+me,JSON.stringify(mine))}
   // 너무 자주 보내지 않게 0.1초에 한 번으로 묶는다
   function pubSoon(){if(sendT)return;sendT=setTimeout(pub,Math.max(0,100-(Date.now()-lastPub)))}
-  cli.on('message',(t,buf)=>{
+  function onMsg(t,buf){
     if(!t.startsWith(base))return;const[kind,id]=t.slice(base.length).split('/');if(!id||id===me)return;
     if(kind==='p'){let pr;try{pr=JSON.parse(buf.toString())}catch(e){return}
       if(!pr||typeof pr!=='object'||Array.isArray(pr))return;others.set(id,pr);heard.set(id,Date.now());fire()}
     else if(kind==='hello')pubSoon(); // 새로 온 사람이 바로 나를 보도록
-    else if(kind==='bye'){heard.delete(id);if(others.delete(id))fire()}
-  });
-  cli.on('offline',()=>status(false));cli.on('reconnect',()=>status(false));
-  const ready=new Promise((res,rej)=>{
-    const to=setTimeout(()=>{if(closed)return;closed=true;cli.end(true);rej(new Error('timeout'))},12000);
-    cli.on('connect',()=>{cli.subscribe(base+'#',{qos:0},err=>{if(err||closed)return;status(true);pub();cli.publish(base+'hello/'+me,'1');
-      // 방에 있던 사람들의 답을 0.6초 받아 본 뒤 입장 완료
-      setTimeout(()=>{clearTimeout(to);res()},600)})});
-  });
+    else if(kind==='bye'){
+      // 예전 연결이 남긴 '나감'은 무시: 그 사람이 이미 새 연결로 돌아와 있을 수 있다
+      const pr=others.get(id);if(pr&&pr._c&&buf.toString()!==pr._c)return;
+      heard.delete(id);if(others.delete(id))fire()}
+  }
+  // 연결 하나를 새로 만든다. 휴대폰이 다른 앱에 갔다 오면 예전 연결은 죽어 있는 경우가 많아서 버리고 새로 붙는다
+  function connect(){
+    if(closed)return;
+    const old=cli;if(old){old.removeAllListeners('message');try{old.end(true)}catch(e){}}
+    nonce=Math.random().toString(36).slice(2,8);mine._c=nonce;
+    const c=mqtt.connect(BROKER,{clientId:'blk_'+me+'_'+nonce,keepalive:10,reconnectPeriod:1000,connectTimeout:8000,clean:true,
+      will:{topic:base+'bye/'+me,payload:nonce,qos:0,retain:false}}); // 창을 그냥 닫아도 서버가 대신 '나감'을 알려 준다
+    cli=c;c.on('message',onMsg);
+    c.on('offline',()=>{if(cli===c)status(false)});c.on('reconnect',()=>{if(cli===c)status(false)});
+    c.on('connect',()=>{c.subscribe(base+'#',{qos:0},err=>{if(err||closed||cli!==c)return;
+      const now=Date.now();for(const id of heard.keys())heard.set(id,now); // 다시 붙은 직후 남들을 '나감' 처리하지 않게 잠깐 봐준다
+      status(true);pub();c.publish(base+'hello/'+me,'1');
+      if(!ready){ready=true;setTimeout(()=>readyRes&&readyRes(),600)}})}); // 방에 있던 사람들의 답을 0.6초 받아 본 뒤 입장 완료
+  }
+  const readyP=new Promise((res,rej)=>{readyRes=res;setTimeout(()=>{if(!ready){stop();rej(new Error('timeout'))}},12000)});
   // 2초마다 내 상태를 다시 올리고, 7초 넘게 소식 없는 사람은 나간 것으로 본다
   const hb=setInterval(()=>{if(closed)return;pub();const now=Date.now();let ch=false;
     for(const[id,t]of heard)if(now-t>7000){heard.delete(id);others.delete(id);ch=true}if(ch)fire()},2000);
-  function stop(){if(closed)return;closed=true;clearInterval(hb);clearTimeout(sendT);try{if(cli.connected)cli.publish(base+'bye/'+me,'1')}catch(e){}cli.end(false)}
-  addEventListener('pagehide',stop);
+  function stop(){if(closed)return;closed=true;clearInterval(hb);clearTimeout(sendT);
+    document.removeEventListener('visibilitychange',onVis);removeEventListener('online',onOnline);removeEventListener('pagehide',stop);
+    if(cli){try{if(cli.connected)cli.publish(base+'bye/'+me,nonce)}catch(e){}cli.end(false)}}
+  function onVis(){if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>2000)connect();hiddenAt=0}
+  function onOnline(){connect()}
+  document.addEventListener('visibilitychange',onVis);addEventListener('online',onOnline);addEventListener('pagehide',stop);
+  connect();
   const api={
     peers:()=>[{peer:me,kind:'viewer',presence:mine,sameTab:true,isMe:true},...[...others].map(([id,pr])=>({peer:id,kind:'viewer',presence:pr,sameTab:false,isMe:false}))],
     presence(o){for(const k in o){if(o[k]==null)delete mine[k];else mine[k]=o[k]}pubSoon();return Promise.resolve()},
-    onPeers(cb){pcb=cb},onConnection(cb){ccb=cb;if(cli.connected)status(true)},
+    onPeers(cb){pcb=cb},onConnection(cb){ccb=cb;if(cli&&cli.connected)status(true)},
     leave(){stop();return Promise.resolve()}
   };
   // 문제 확인용: 개발자 도구 콘솔에서 blkNet() 으로 연결 상태를 볼 수 있다
-  window.blkNet=()=>({me,connected:cli.connected,others:[...others.keys()],closed});
-  return ready.then(()=>api);
+  window.blkNet=()=>({me,connected:!!(cli&&cli.connected),others:[...others.keys()],closed,ver:VER});
+  return readyP.then(()=>api);
 }
+// 뒤로가기 캐시에서 되살아난 페이지는 연결이 끊겨 있으니 새로 연다
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 $('cform').addEventListener('submit',e=>{e.preventDefault();sendChat()});
 $('cin').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.blur()});
