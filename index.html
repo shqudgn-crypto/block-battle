@@ -422,7 +422,7 @@ function peerJoin(hubId){
       c.on('data',d=>{c.seen=Date.now();if(d&&d.t==='p'&&okPr(d.id,d.pr)){c.lid=d.id;others.set(d.id,d.pr);bcast(d,c);fire()}});
       c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
     p.on('disconnected',()=>{setTimeout(()=>{if(pk===p&&!p.destroyed&&p.disconnected)p.reconnect()},1000)});
-    p.on('error',e=>{if(pk!==p||hub)return;if(e.type==='unavailable-id')client();else retry()});
+    p.on('error',e=>{console.warn('blk hub-peer',e.type);if(pk!==p||hub)return;if(e.type==='unavailable-id')client();else retry()});
   }
   function client(){
     if(closed)return;const old=pk;const p=new Peer({debug:0});pk=p;if(old)try{old.destroy()}catch(e){}
@@ -434,13 +434,15 @@ function peerJoin(hubId){
         else if(d.t==='p'&&okPr(d.id,d.pr)){others.set(d.id,d.pr);fire()}
         else if(d.t==='bye'&&typeof d.id==='string'&&others.delete(d.id))fire()});
       c.on('close',()=>{if(pk===p)retry()});c.on('error',()=>{if(pk===p)retry()})});
-    p.on('error',()=>{if(pk===p)retry()});
+    p.on('error',e=>{console.warn('blk client-peer',e.type);if(pk===p)retry()});
   }
   // 연결이 조용히 끊겨도 알아채도록 2초마다 신호를 주고받는다
   const hb=setInterval(()=>{if(closed)return;const now=Date.now();
     if(hub){bcast({t:'hb'});for(const c of[...conns])if(now-c.seen>8000)drop(c)}
     else if(up){try{up.send({t:'hb'})}catch(e){}if(now-lastIn>8000)retry()}},2000);
   addEventListener('pagehide',()=>{if(!closed)reset()});
+  // 문제 확인용: 개발자 도구 콘솔에서 blkNet() 으로 연결 상태를 볼 수 있다
+  window.blkNet=()=>({me,hub,hubLid,up:!!(up&&up.open),conns:conns.size,others:[...others.keys()],peerId:pk&&pk.id,signal:pk?!pk.disconnected:false,closed});
   start();
   return{
     peers:()=>[{peer:me,kind:'viewer',presence:mine,sameTab:true,isMe:true},...[...others].map(([id,pr])=>({peer:id,kind:'viewer',presence:pr,sameTab:false,isMe:false}))],
