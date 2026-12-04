@@ -9,17 +9,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 동네 오락실 대전 게임기. 짧고 신나는 말
-   IDEA: 빨간 아케이드 대전 캐비닛. 가운데 까만 화면에 내 판, 아래 줄에 상대들의 작은 판
+   IDEA: 남색 아케이드 대전 캐비닛. 가운데 까만 화면에 내 판, 아래 줄에 상대들의 작은 판
    PICTURE: 게임판(10x20 우물) 자체와 상대 판 격자
-   COLOUR and TYPE: 캐비닛 빨강 #c4262e, 화면 먹색 #0f0c14, 크림 #f6ecd9, 경고 노랑 #ffd23f / Do Hyeon + Noto Sans KR
+   COLOUR and TYPE: 캐비닛 남색 #2f5d8a (대장 요청: 빨강이 너무 튐), 화면 먹색 #0f0c14, 크림 #f6ecd9, 경고 노랑 #ffd23f / Do Hyeon + Noto Sans KR
    LAYOUT: 제목 한 줄, [보관·점수 | 판 | 다음·방] 3단, 아래 상대 판, 터치 기기엔 버튼 패드 */
-:root{color-scheme:light dark;--bg:light-dark(#f6ecd9,#120b0e);--ink:light-dark(#22161a,#f6ecd9);--cab:#c4262e;--cab2:#8f1820;--scr:#0f0c14;--cream:#f6ecd9;--hi:#ffd23f;--mute:light-dark(#6d5a5e,#b9a7a0)}
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0e1218);--ink:light-dark(#1b2430,#eef1f5);--cab:#2f5d8a;--cab2:#1f3f63;--title:light-dark(#2f5d8a,#9cc1ea);--scr:#0f0c14;--cream:#f6ecd9;--hi:#ffd23f;--mute:light-dark(#566170,#a9b4c2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num,.lab,button,.code,.big{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400}
 .top{padding:20px max(4vw,16px) 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;max-width:1240px;margin:0 auto}
-h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;color:var(--cab)}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;color:var(--title)}
 .top p{margin:0;color:var(--mute);max-width:62ch}
 .cab{max-width:1240px;margin:0 auto 24px;padding:0 max(4vw,16px)}
 .machine{background:linear-gradient(180deg,var(--cab),var(--cab2));border-radius:22px;padding:clamp(12px,2.4vw,24px);box-shadow:0 18px 40px -18px #0008,inset 0 2px 0 #fff3}
@@ -52,6 +52,9 @@ button[hidden]{display:none}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--scr);color:var(--cream);padding:10px 16px;border-radius:12px;box-shadow:0 8px 20px -8px #000a;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}.toast.on{opacity:1}
 .msg{position:absolute;left:0;right:0;top:36%;text-align:center;font-family:"Do Hyeon",sans-serif;font-size:34px;color:var(--hi);text-shadow:0 3px 0 #000;pointer-events:none;opacity:0;transition:opacity .3s}
 .msg.on{opacity:1}
+.chat{margin-top:clamp(12px,2vw,20px);display:grid;gap:8px}
+.clog{background:var(--scr);color:var(--cream);border-radius:12px;padding:8px 12px;height:150px;overflow-y:auto;font-size:15px}
+.clog p{margin:2px 0;overflow-wrap:anywhere}.clog b{color:var(--hi);font-weight:700;margin-right:6px}.clog .sys{color:#c9d3df}
 .opps{margin-top:clamp(12px,2vw,20px);display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .opp{background:var(--scr);color:var(--cream);border-radius:12px;padding:8px;display:grid;gap:6px}
 .opp canvas{display:block;width:100%;aspect-ratio:1/2;border-radius:6px;background:#000}
@@ -96,6 +99,10 @@ kbd{font:13px ui-monospace,monospace;border:1px solid currentColor;border-radius
     </div>
   </section>
   <section class="opps" id="opps"><p class="empty">방에 들어가면 상대 판이 여기 보여요.</p></section>
+  <section class="chat" aria-label="채팅">
+    <div class="clog" id="clog" role="log" aria-live="polite"><p class="sys">방에 들어가면 여기서 채팅할 수 있어요.</p></div>
+    <form class="row" id="cform"><input id="cin" maxlength="100" placeholder="메시지 입력 후 Enter" autocomplete="off" aria-label="채팅 입력" disabled><button id="csend" disabled>보내기</button></form>
+  </section>
   <div class="pad" id="pad">
     <button data-k="L" aria-label="왼쪽">◀</button><button data-k="R" aria-label="오른쪽">▶</button><button data-k="D" aria-label="빨리 내리기">▼</button><button data-k="CW" aria-label="회전">⟳</button><button data-k="HD" aria-label="바로 떨어뜨리기">⤓</button><button data-k="HOLD">보관</button>
   </div>
@@ -109,10 +116,11 @@ kbd{font:13px ui-monospace,monospace;border:1px solid currentColor;border-radius
     <li>공격: 2줄 → 1줄, 3줄 → 2줄, 4줄 → 4줄. 연속으로 지우면(콤보) 더 세지고, 판을 싹 비우면 +4줄.</li>
     <li>받은 공격은 판 왼쪽의 노란 막대로 쌓여요. 다음 블록을 놓을 때 줄을 못 지우면 바닥에서 올라오고, 줄을 지우면 그만큼 먼저 막아요.</li>
     <li>마지막까지 살아남은 사람이 이겨요. 3명 이상이면 공격은 살아 있는 상대에게 돌아가며 가요. 한 방에 최대 12명.</li>
+    <li>채팅은 아래 입력칸에 쓰고 Enter. 게임 조작으로 돌아가려면 Esc 를 누르세요.</li>
     <li>같이 하려면 방을 만들고 "링크 복사"를 눌러 친구에게 보내세요. 링크를 열면 바로 그 방에 들어와요.</li>
   </ul>
 </details>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -212,6 +220,15 @@ function draw(){
   setT('sc',G?G.score.toLocaleString('ko-KR'):0);setT('ln',(G?G.lines:0)+' · '+(G?lvl():1));setT('wn',wins);setT('rm',code?code.toUpperCase():solo?'연습':'-');
   const p=G?G.pend.reduce((a,b)=>a+b,0):0;$('meter').style.height=Math.min(100,p*5)+'%';
 }
+const cleanMsg=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,100);
+let chatSeq=0,chatOut=[],chatSeen={};
+function addChat(who,text,sys){const log=$('clog');const p=document.createElement('p');if(sys)p.className='sys';else{const b=document.createElement('b');b.textContent=who;p.append(b)}p.append(text);log.append(p);while(log.children.length>80)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+function chatOn(on){$('cin').disabled=$('csend').disabled=!on;if(on){$('clog').textContent='';addChat('','방 '+code.toUpperCase()+'에 들어왔어요. 인사해 보세요!',true)}}
+function sendChat(){const i=$('cin');const t=cleanMsg(i.value);i.value='';if(!t||!nr||!joinedAt)return;chatOut=[...chatOut,[++chatSeq,t]].slice(-3);addChat(name,t);sendPresence()}
+// 채팅은 각자 상태(presence)에 최근 3개를 실어 보낸다. 처음 본 사람의 지난 메시지는 건너뛴다
+function readChats(ps){for(const p of ps){if(p.sameTab||!p.presence)continue;const cm=Array.isArray(p.presence.cm)?p.presence.cm.filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&typeof e[1]==='string').sort((a,b)=>a[0]-b[0]):[];
+  if(!(p.peer in chatSeen)){chatSeen[p.peer]=Math.max(0,...cm.map(e=>e[0]));continue}
+  for(const e of cm)if(e[0]>chatSeen[p.peer]){chatSeen[p.peer]=e[0];const t=cleanMsg(e[1]);if(t)addChat(clean(p.presence.nm)||'상대',t)}}}
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2500)}
 let msgT=0;function showMsg(s){const m=$('msg');m.textContent=s;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),900)}
 
@@ -259,7 +276,7 @@ function curH(){const h=hostPeer();if(!h||h.sameTab)return H;return readH(h.pres
 function myState(){return mode==='play'||mode==='count'?'play':mode==='dead'?'dead':'wait'}
 function sendPresence(){
   dirty=false;lastSend=performance.now();if(!nr||!joinedAt)return;
-  const p={nm:name,j:joinedAt,rd:myRound,st:myState(),w:wins,sc:G&&!solo?G.score:0,ln:G&&!solo?G.lines:0,b:G&&!solo&&myRound?boardStr():'',atk:{r:myRound,a:Object.entries(atk).slice(0,MAXP)},hp:null,hr:null,hs:null,hpl:null,hw:null};
+  const p={nm:name,j:joinedAt,rd:myRound,st:myState(),w:wins,sc:G&&!solo?G.score:0,ln:G&&!solo?G.lines:0,b:G&&!solo&&myRound?boardStr():'',atk:{r:myRound,a:Object.entries(atk).slice(0,MAXP)},cm:chatOut,hp:null,hr:null,hs:null,hpl:null,hw:null};
   if(amHost())Object.assign(p,{hp:H.hp,hr:H.hr,hs:H.hs,hpl:H.hpl,hw:H.hw});
   nr.presence(p).catch(()=>{});
 }
@@ -285,12 +302,13 @@ let known=new Map();
 function notePlayers(){
   const now=new Map(players().filter(p=>!p.sameTab).map(p=>[p.peer,clean(p.presence.nm)||'상대']));
   if(joinedAt){const inn=[...now.keys()].filter(k=>!known.has(k)),out=[...known.keys()].filter(k=>!now.has(k));
-    if(inn.length)toast(inn.map(k=>now.get(k)).join(', ')+' 님이 들어왔어요 · '+(now.size+1)+'/'+MAXP+'명');
-    else if(out.length)toast(out.map(k=>known.get(k)).join(', ')+' 님이 나갔어요 · '+(now.size+1)+'/'+MAXP+'명')}
+    const n=' · '+(now.size+1)+'/'+MAXP+'명';
+    if(inn.length){const t=inn.map(k=>now.get(k)).join(', ')+' 님이 들어왔어요';toast(t+n);addChat('',t,true)}
+    if(out.length){const t=out.map(k=>known.get(k)).join(', ')+' 님이 나갔어요';if(!inn.length)toast(t+n);addChat('',t,true)}}
   known=now; // 내가 막 들어온 직후(joinedAt 전)에는 이미 있던 사람을 조용히 기억만 한다
 }
 function onRoomPeers(){
-  if(!nr)return;notePlayers();const ps=nr.peers();const mine=ps.find(p=>p.sameTab);if(mine)myPeer=mine.peer;
+  if(!nr)return;notePlayers();if(joinedAt)readChats(nr.peers());const ps=nr.peers();const mine=ps.find(p=>p.sameTab);if(mine)myPeer=mine.peer;
   const h=hostPeer();
   if(h&&!h.sameTab){lastH=readH(h.presence);wasHost=false}
   if(h&&h.sameTab&&!wasHost){wasHost=true;if(lastH&&lastH.hr>=H.hr)H={...lastH,endAt:Date.now()};sendPresence()}
@@ -331,24 +349,25 @@ function renderOpps(){
 addEventListener('resize',()=>{if(nr)renderOpps()});
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function setNet(s){setT('net',s)}
+let joining=false;
 async function joinRoom(c){
-  if(!room||nr)return;c=String(c||'').trim().toLowerCase();
+  if(!room||nr||joining)return;c=String(c||'').trim().toLowerCase();
   if(!/^[a-z0-9]{4}$/.test(c)){showMsg('방 코드는 4글자예요');return}
   setNet('방에 들어가는 중…');
-  let r;try{r=await room.join('blk-'+c)}catch(e){setNet('방에 못 들어갔어요');return}
-  nr=r;code=c;solo=false;G=null;myRound=0;lastCounted=0;wins=0;joinedAt=0;atk={};seen={};
+  let r;joining=true;try{r=await room.join('blk-'+c)}catch(e){setNet('방에 못 들어갔어요. 다시 눌러 주세요');showMsg('연결 실패');return}finally{joining=false}
+  nr=r;code=c;solo=false;G=null;myRound=0;lastCounted=0;wins=0;joinedAt=0;atk={};seen={};chatOut=[];chatSeen={};
   H={hp:'lobby',hr:0,hs:0,hpl:[],hw:'',endAt:0};lastH=null;wasHost=false;
   try{location.hash='room-'+c}catch(e){}
   r.onPeers(onRoomPeers,()=>{setNet('연결이 끊겼어요')});
   r.onConnection(ok=>setNet(ok?'연결됨':'다시 연결 중…'));
   room.presence({nm:name,in:c}).catch(()=>{});
   mode='wait';renderOverlay();renderOpps();
-  await new Promise(res=>setTimeout(res,1200));if(nr!==r)return;
+  await new Promise(res=>setTimeout(res,room.noList?250:1200));if(nr!==r)return;
   if(players().filter(p=>!p.sameTab).length>=MAXP){toast('방이 꽉 찼어요 (최대 '+MAXP+'명)');await leaveRoom();return}
-  const mx=Math.max(0,...players().map(p=>Number(p.presence.j)||0));joinedAt=Math.max(Date.now(),mx+1);sendPresence();onRoomPeers();
+  const mx=Math.max(0,...players().map(p=>Number(p.presence.j)||0));joinedAt=Math.max(Date.now(),mx+1);chatOn(true);readChats(nr.peers());sendPresence();onRoomPeers();
 }
 async function leaveRoom(){
-  const r=nr;nr=null;code='';G=null;solo=false;mode='lobby';joinedAt=0;
+  const r=nr;nr=null;code='';G=null;solo=false;mode='lobby';joinedAt=0;chatOn(false);
   for(const el of oppEls.values())el.remove();oppEls.clear();
   try{location.hash=''}catch(e){}
   if(room)room.presence({in:''}).catch(()=>{});
@@ -406,68 +425,59 @@ $('ov').addEventListener('click',e=>{
 function hashRoom(){const m=location.hash.match(/^#room-([a-z0-9]{4})$/);return m?m[1]:''}
 addEventListener('hashchange',async()=>{const c=hashRoom();if(c&&c!==code&&room){if(nr)await leaveRoom();joinRoom(c)}});
 
-/* ---------- 일반 링크용 연결 (PeerJS) ---------- */
-// claude.ai 밖에서는 PeerJS 공개 서버로 방을 잇는다. 방마다 한 명이 정해진 ID(중계 담당)를 차지하고 나머지는 그 사람에게 붙는다.
-// 겉모양은 claude 의 room 과 같게 맞춰서(peers/presence/onPeers/leave) 위쪽 게임 코드는 그대로 쓴다.
-function peerRoom(){return{noList:true,peers:()=>[],presence:()=>Promise.resolve(),onPeers(){},join:c=>Promise.resolve(peerJoin('blkdg-v1-'+c))}}
-function peerJoin(hubId){
+/* ---------- 일반 링크용 연결 (MQTT 공개 중계 서버) ---------- */
+// claude.ai 밖에서는 공개 MQTT 서버(broker.emqx.io)를 우편함처럼 쓴다. 방마다 주제(topic) 하나에 각자 상태를 올리고 남의 상태를 받는다.
+// 브라우저끼리 직접 잇지 않아서 와이파이·LTE 가 달라도 붙고, 중계 담당이 없어서 누가 나가도 방이 갈라지지 않는다.
+// 겉모양은 claude 의 room 과 같게(peers/presence/onPeers/leave) 맞춰서 위쪽 게임 코드는 그대로 쓴다.
+const BROKER='wss://broker.emqx.io:8084/mqtt';
+function mqttRoom(){return{noList:true,peers:()=>[],presence:()=>Promise.resolve(),onPeers(){},join:c=>mqttJoin(c)}}
+function mqttJoin(name){
   const me=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-  let mine={},others=new Map(),pcb=()=>{},ccb=()=>{},pk=null,up=null,hub=false,hubLid='',closed=false,lastIn=0,timer=0;
-  const conns=new Set();
+  const base='blkdg/v2/'+name+'/';
+  let mine={},others=new Map(),heard=new Map(),pcb=()=>{},ccb=()=>{},closed=false,sendT=0,lastPub=0;
   const fire=()=>{try{pcb()}catch(e){console.error(e)}};
   const status=ok=>{try{ccb(ok)}catch(e){}};
-  const okPr=(id,pr)=>typeof id==='string'&&id&&id!==me&&pr&&typeof pr==='object'&&!Array.isArray(pr);
-  const snap=()=>{const o={[me]:mine};for(const[k,v]of others)o[k]=v;return o};
-  const bcast=(m,skip)=>{for(const c of conns)if(c!==skip&&c.open)try{c.send(m)}catch(e){}};
-  function drop(c){if(!conns.delete(c))return;try{c.close()}catch(e){}if(c.lid&&![...conns].some(x=>x.lid===c.lid)&&others.delete(c.lid)){bcast({t:'bye',id:c.lid});fire()}}
-  function reset(){const p=pk;pk=null;up=null;hub=false;conns.clear();if(p)try{p.destroy()}catch(e){}}
-  function retry(){if(closed)return;reset();status(false);clearTimeout(timer);timer=setTimeout(start,500+Math.random()*1000)}
-  function start(){
-    if(closed)return;const p=new Peer(hubId,{debug:0});pk=p;
-    p.on('open',()=>{if(pk!==p)return;hub=true;status(true);
-      // 이전 중계 담당이 나간 경우: 그 사람은 빼고, 5초 안에 다시 붙지 않은 사람도 정리
-      if(hubLid)others.delete(hubLid);hubLid=me;const seeded=[...others.keys()];
-      setTimeout(()=>{if(pk!==p)return;let ch=false;for(const id of seeded)if(![...conns].some(c=>c.lid===id)&&others.delete(id)){bcast({t:'bye',id});ch=true}if(ch)fire()},5000);
-      fire()});
-    p.on('connection',c=>{c.seen=Date.now();
-      c.on('open',()=>{if(pk!==p)return c.close();conns.add(c);c.send({t:'all',hub:me,ps:snap()})});
-      c.on('data',d=>{c.seen=Date.now();if(d&&d.t==='p'&&okPr(d.id,d.pr)){c.lid=d.id;others.set(d.id,d.pr);bcast(d,c);fire()}});
-      c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
-    p.on('disconnected',()=>{setTimeout(()=>{if(pk===p&&!p.destroyed&&p.disconnected)p.reconnect()},1000)});
-    p.on('error',e=>{console.warn('blk hub-peer',e.type);if(pk!==p||hub)return;if(e.type==='unavailable-id')client();else retry()});
-  }
-  function client(){
-    if(closed)return;const old=pk;const p=new Peer({debug:0});pk=p;if(old)try{old.destroy()}catch(e){}
-    const to=setTimeout(()=>{if(pk===p&&!up)retry()},8000);
-    p.on('open',()=>{if(pk!==p)return;const c=p.connect(hubId,{serialization:'json',reliable:true});
-      c.on('open',()=>{if(pk!==p)return;clearTimeout(to);up=c;lastIn=Date.now();status(true);c.send({t:'p',id:me,pr:mine})});
-      c.on('data',d=>{if(pk!==p||!d)return;lastIn=Date.now();
-        if(d.t==='all'&&d.ps&&typeof d.ps==='object'){hubLid=typeof d.hub==='string'?d.hub:'';others=new Map(Object.entries(d.ps).filter(([k,v])=>okPr(k,v)));fire()}
-        else if(d.t==='p'&&okPr(d.id,d.pr)){others.set(d.id,d.pr);fire()}
-        else if(d.t==='bye'&&typeof d.id==='string'&&others.delete(d.id))fire()});
-      c.on('close',()=>{if(pk===p)retry()});c.on('error',()=>{if(pk===p)retry()})});
-    p.on('error',e=>{console.warn('blk client-peer',e.type);if(pk===p)retry()});
-  }
-  // 2초마다 중계 담당이 전체 상태를 다시 보낸다: 끊김 감지 겸, 놓친 메시지가 있어도 저절로 맞춰지게
-  const hb=setInterval(()=>{if(closed)return;const now=Date.now();
-    if(hub){bcast({t:'all',hub:me,ps:snap()});for(const c of[...conns])if(now-c.seen>8000)drop(c)}
-    else if(up){try{up.send({t:'hb'})}catch(e){}if(now-lastIn>8000)retry()}},2000);
-  addEventListener('pagehide',()=>{if(!closed)reset()});
-  // 문제 확인용: 개발자 도구 콘솔에서 blkNet() 으로 연결 상태를 볼 수 있다
-  window.blkNet=()=>({me,hub,hubLid,up:!!(up&&up.open),conns:conns.size,others:[...others.keys()],peerId:pk&&pk.id,signal:pk?!pk.disconnected:false,closed});
-  start();
-  return{
+  const cli=mqtt.connect(BROKER,{clientId:'blk_'+me,keepalive:15,reconnectPeriod:1500,connectTimeout:8000,clean:true,
+    will:{topic:base+'bye/'+me,payload:'1',qos:0,retain:false}}); // 창을 그냥 닫아도 서버가 대신 '나감'을 알려 준다
+  function pub(){if(sendT){clearTimeout(sendT);sendT=0}if(closed||!cli.connected)return;lastPub=Date.now();cli.publish(base+'p/'+me,JSON.stringify(mine))}
+  // 너무 자주 보내지 않게 0.1초에 한 번으로 묶는다
+  function pubSoon(){if(sendT)return;sendT=setTimeout(pub,Math.max(0,100-(Date.now()-lastPub)))}
+  cli.on('message',(t,buf)=>{
+    if(!t.startsWith(base))return;const[kind,id]=t.slice(base.length).split('/');if(!id||id===me)return;
+    if(kind==='p'){let pr;try{pr=JSON.parse(buf.toString())}catch(e){return}
+      if(!pr||typeof pr!=='object'||Array.isArray(pr))return;others.set(id,pr);heard.set(id,Date.now());fire()}
+    else if(kind==='hello')pubSoon(); // 새로 온 사람이 바로 나를 보도록
+    else if(kind==='bye'){heard.delete(id);if(others.delete(id))fire()}
+  });
+  cli.on('offline',()=>status(false));cli.on('reconnect',()=>status(false));
+  const ready=new Promise((res,rej)=>{
+    const to=setTimeout(()=>{if(closed)return;closed=true;cli.end(true);rej(new Error('timeout'))},12000);
+    cli.on('connect',()=>{cli.subscribe(base+'#',{qos:0},err=>{if(err||closed)return;status(true);pub();cli.publish(base+'hello/'+me,'1');
+      // 방에 있던 사람들의 답을 0.6초 받아 본 뒤 입장 완료
+      setTimeout(()=>{clearTimeout(to);res()},600)})});
+  });
+  // 2초마다 내 상태를 다시 올리고, 7초 넘게 소식 없는 사람은 나간 것으로 본다
+  const hb=setInterval(()=>{if(closed)return;pub();const now=Date.now();let ch=false;
+    for(const[id,t]of heard)if(now-t>7000){heard.delete(id);others.delete(id);ch=true}if(ch)fire()},2000);
+  function stop(){if(closed)return;closed=true;clearInterval(hb);clearTimeout(sendT);try{if(cli.connected)cli.publish(base+'bye/'+me,'1')}catch(e){}cli.end(false)}
+  addEventListener('pagehide',stop);
+  const api={
     peers:()=>[{peer:me,kind:'viewer',presence:mine,sameTab:true,isMe:true},...[...others].map(([id,pr])=>({peer:id,kind:'viewer',presence:pr,sameTab:false,isMe:false}))],
-    presence(o){for(const k in o){if(o[k]==null)delete mine[k];else mine[k]=o[k]}const m={t:'p',id:me,pr:mine};if(hub)bcast(m);else if(up&&up.open)try{up.send(m)}catch(e){}return Promise.resolve()},
-    onPeers(cb){pcb=cb},onConnection(cb){ccb=cb},
-    leave(){closed=true;clearInterval(hb);clearTimeout(timer);reset();return Promise.resolve()}
+    presence(o){for(const k in o){if(o[k]==null)delete mine[k];else mine[k]=o[k]}pubSoon();return Promise.resolve()},
+    onPeers(cb){pcb=cb},onConnection(cb){ccb=cb;if(cli.connected)status(true)},
+    leave(){stop();return Promise.resolve()}
   };
+  // 문제 확인용: 개발자 도구 콘솔에서 blkNet() 으로 연결 상태를 볼 수 있다
+  window.blkNet=()=>({me,connected:cli.connected,others:[...others.keys()],closed});
+  return ready.then(()=>api);
 }
 
+$('cform').addEventListener('submit',e=>{e.preventDefault();sendChat()});
+$('cin').addEventListener('keydown',e=>{if(e.key==='Escape')e.target.blur()});
 renderOverlay();requestAnimationFrame(frame);
 (async()=>{
   try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}
-  if(!room&&window.Peer)room=peerRoom();
+  if(!room&&window.mqtt)room=mqttRoom();
   roomTried=true;
   if(room){room.onPeers(()=>{if(mode==='lobby')renderRooms()},()=>{});room.presence({nm:name,in:''}).catch(()=>{});setNet('온라인');const c=hashRoom();if(c)joinRoom(c)}
   else setNet('혼자 모드');
