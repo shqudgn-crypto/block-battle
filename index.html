@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>블록 대결</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +23,7 @@ h1,h2,.num,.lab,button,.code,.big{font-family:"Do Hyeon","Noto Sans KR",sans-ser
 h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;color:var(--title)}
 .top p{margin:0;color:var(--mute);max-width:62ch}
 .cab{max-width:1240px;margin:0 auto 24px;padding:0 max(4vw,16px)}
-.machine{background:linear-gradient(180deg,var(--cab),var(--cab2));border-radius:22px;padding:clamp(12px,2.4vw,24px);box-shadow:0 18px 40px -18px #0008,inset 0 2px 0 #fff3}
+.machine{background:linear-gradient(180deg,var(--cab),var(--cab2));border-radius:22px;padding:clamp(12px,2.4vw,24px);box-shadow:0 18px 40px -18px #0008,inset 0 2px 0 #fff3;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,20px)}
 .play{display:grid;grid-template-columns:minmax(0,130px) auto minmax(0,170px);gap:clamp(10px,2vw,22px);justify-content:center;align-items:start}
 .side{display:grid;gap:12px}
 .card{background:var(--scr);color:var(--cream);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px #0006}
@@ -52,10 +53,12 @@ button[hidden]{display:none}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--scr);color:var(--cream);padding:10px 16px;border-radius:12px;box-shadow:0 8px 20px -8px #000a;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}.toast.on{opacity:1}
 .msg{position:absolute;left:0;right:0;top:36%;text-align:center;font-family:"Do Hyeon",sans-serif;font-size:34px;color:var(--hi);text-shadow:0 3px 0 #000;pointer-events:none;opacity:0;transition:opacity .3s}
 .msg.on{opacity:1}
-.chat{margin-top:clamp(12px,2vw,20px);display:grid;gap:8px}
+.chat{display:flex;flex-direction:column;gap:8px}
 .clog{background:var(--scr);color:var(--cream);border-radius:12px;padding:8px 12px;height:150px;overflow-y:auto;font-size:15px}
+/* 넓은 화면: 채팅을 판 오른쪽에 세워 게임 중에도 보이게. 높이는 판 줄에 맞추고(contain:size 로 글이 늘어도 줄이 안 커짐) */
+@media(min-width:980px){.machine{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}.chat{grid-column:2;grid-row:1}.opps,.pad{grid-column:1/-1}.clog{flex:1;height:auto;min-height:200px;contain:size}}
 .clog p{margin:2px 0;overflow-wrap:anywhere}.clog b{color:var(--hi);font-weight:700;margin-right:6px}.clog .sys{color:#c9d3df}
-.opps{margin-top:clamp(12px,2vw,20px);display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.opps{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .opp{background:var(--scr);color:var(--cream);border-radius:12px;padding:8px;display:grid;gap:6px}
 .opp canvas{display:block;width:100%;aspect-ratio:1/2;border-radius:6px;background:#000}
 .opp .nm{font-family:"Do Hyeon",sans-serif;font-size:18px;display:flex;justify-content:space-between;gap:6px}
@@ -63,7 +66,7 @@ button[hidden]{display:none}
 .opp .st{font-size:13px;color:#d9c9b6}
 .opp.dead canvas{opacity:.35}
 .empty{color:#f6ecd9dd;font-size:15px;grid-column:1/-1;margin:0}
-.pad{display:none;margin-top:14px;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pad{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .pad button{font-size:22px;min-height:56px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 @media (hover:none){.pad{display:grid}}
 .help{max-width:1240px;margin:0 auto 40px;padding:0 max(4vw,16px);color:var(--mute);font-size:15px}
@@ -98,14 +101,14 @@ kbd{font:13px ui-monospace,monospace;border:1px solid currentColor;border-radius
       <div class="card"><div class="lab">방</div><div class="num" id="rm">-</div><div class="lab" id="net">연결 중…</div></div>
     </div>
   </section>
-  <section class="opps" id="opps"><p class="empty">방에 들어가면 상대 판이 여기 보여요.</p></section>
+  <div class="pad" id="pad">
+    <button data-k="L" aria-label="왼쪽">◀</button><button data-k="R" aria-label="오른쪽">▶</button><button data-k="D" aria-label="빨리 내리기">▼</button><button data-k="CW" aria-label="회전">⟳</button><button data-k="HD" aria-label="바로 떨어뜨리기">⤓</button><button data-k="HOLD">보관</button>
+  </div>
   <section class="chat" aria-label="채팅">
     <div class="clog" id="clog" role="log" aria-live="polite"><p class="sys">방에 들어가면 여기서 채팅할 수 있어요.</p></div>
     <form class="row" id="cform"><input id="cin" maxlength="100" placeholder="메시지 입력 후 Enter" autocomplete="off" aria-label="채팅 입력" disabled><button id="csend" disabled>보내기</button></form>
   </section>
-  <div class="pad" id="pad">
-    <button data-k="L" aria-label="왼쪽">◀</button><button data-k="R" aria-label="오른쪽">▶</button><button data-k="D" aria-label="빨리 내리기">▼</button><button data-k="CW" aria-label="회전">⟳</button><button data-k="HD" aria-label="바로 떨어뜨리기">⤓</button><button data-k="HOLD">보관</button>
-  </div>
+  <section class="opps" id="opps"><p class="empty">방에 들어가면 상대 판이 여기 보여요.</p></section>
 </div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <details class="help">
@@ -116,16 +119,18 @@ kbd{font:13px ui-monospace,monospace;border:1px solid currentColor;border-radius
     <li>공격: 2줄 → 1줄, 3줄 → 2줄, 4줄 → 4줄. 연속으로 지우면(콤보) 더 세지고, 판을 싹 비우면 +4줄.</li>
     <li>받은 공격은 판 왼쪽의 노란 막대로 쌓여요. 다음 블록을 놓을 때 줄을 못 지우면 바닥에서 올라오고, 줄을 지우면 그만큼 먼저 막아요.</li>
     <li>마지막까지 살아남은 사람이 이겨요. 3명 이상이면 공격은 살아 있는 상대에게 돌아가며 가요. 한 방에 최대 12명.</li>
-    <li>채팅은 아래 입력칸에 쓰고 Enter. 게임 조작으로 돌아가려면 Esc 를 누르세요.</li>
+    <li>채팅은 판 오른쪽(좁은 화면은 판 아래) 입력칸에 쓰고 Enter. 게임 조작으로 돌아가려면 Esc 를 누르세요.</li>
     <li>같이 하려면 방을 만들고 "링크 복사"를 눌러 친구에게 보내세요. 링크를 열면 바로 그 방에 들어와요.</li>
-    <li>친구 화면 아래 버전(예: v8)이 내 화면과 다르면 친구에게 새로고침을 부탁하세요.</li>
+    <li>친구 화면 아래 버전(예: v9)이 내 화면과 다르면 친구에게 새로고침을 부탁하세요.</li>
   </ul>
 </details>
 <script src="mqtt.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const COLS=10,ROWS=22,HID=2,MAXP=12,VER='v8';
+const COLS=10,ROWS=22,HID=2,MAXP=12,VER='v9';
+// 원격 peer id 를 키로 쓰는 객체는 프로토타입 없이 만든다 ('constructor' 같은 id 가 상속 속성과 섞이지 않게)
+const obj=()=>Object.create(null);
 const COL=['','#3cc7dc','#4a74e8','#f2902a','#f6c823','#53c46b','#a35ae8','#e8474b','#7b7480'];
 const TYPES='IJLOSTZ';
 const BASE={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
@@ -136,12 +141,12 @@ for(const t of TYPES){const ms=[BASE[t]];for(let i=1;i<4;i++)ms.push(rotM(ms[i-1
 const K={'01':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'10':[[0,0],[1,0],[1,-1],[0,2],[1,2]],'12':[[0,0],[1,0],[1,-1],[0,2],[1,2]],'21':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'23':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],'32':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'30':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'03':[[0,0],[1,0],[1,1],[0,-2],[1,-2]]};
 const KI={'01':[[0,0],[-2,0],[1,0],[-2,-1],[1,2]],'10':[[0,0],[2,0],[-1,0],[2,1],[-1,-2]],'12':[[0,0],[-1,0],[2,0],[-1,2],[2,-1]],'21':[[0,0],[1,0],[-2,0],[1,-2],[-2,1]],'23':[[0,0],[2,0],[-1,0],[2,1],[-1,-2]],'32':[[0,0],[-2,0],[1,0],[-2,-1],[1,2]],'30':[[0,0],[1,0],[-2,0],[1,-2],[-2,1]],'03':[[0,0],[-1,0],[2,0],[-1,2],[2,-1]]};
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const clean=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,12);
+const clean=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]|[\u115f\u1160\u3164\uffa0]|\udb40[\udc00-\udc7f]/g,'').trim().slice(0,12);
 
 let G=null,mode='lobby',countEnd=0,solo=false,last=0,bver=0,drawKey='';
 let room=null,roomTried=false,nr=null,code='',myPeer='',myRound=0,lastCounted=0,wins=0,joinedAt=0;
 let H={hp:'lobby',hr:0,hs:0,hpl:[],hw:'',endAt:0},lastH=null,wasHost=false;
-let atk={},seen={},tgt=0,dirty=false,lastSend=0,resultText='';
+let atk=obj(),seen=obj(),tgt=0,dirty=false,lastSend=0,resultText='';
 let name='';try{name=clean(localStorage.getItem('blk-name'))}catch(e){}
 if(!name)name='플레이어'+Math.floor(Math.random()*90+10);
 
@@ -189,7 +194,8 @@ function die(){if(!G||!G.alive)return;G.alive=false;if(solo)mode='soloover';else
 function boardStr(){const b=G.b.slice(HID).map(r=>r.slice());const c=G.cur;if(c&&G.alive)for(const[cx,cy]of SH[c.t][c.r]){const Y=c.y+cy-HID;if(Y>=0&&Y<20)b[Y][c.x+cx]=TYPES.indexOf(c.t)+1}return b.map(r=>r.join('')).join('')}
 
 /* ---------- 그리기 ---------- */
-function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return[w,h]}
+// 크기는 처음과 redrawAll(크기·배율 변화) 뒤에만 잰다. 매번 재면 글자 갱신 직후라 레이아웃이 강제로 다시 돈다
+function fit(cv){if(!cv._sz){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv._sz=[Math.max(1,Math.round(r.width*d)),Math.max(1,Math.round(r.height*d))]}const[w,h]=cv._sz;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return[w,h]}
 function cell(ctx,x,y,s,ci,ghost){
   const c=COL[ci];
   if(ghost){ctx.strokeStyle=c;ctx.globalAlpha=.6;ctx.lineWidth=Math.max(1,s/12);ctx.strokeRect(x+2,y+2,s-4,s-4);ctx.globalAlpha=1;return}
@@ -215,20 +221,22 @@ function drawMini(cv,list,dim){
   if(dim){ctx.fillStyle='#0f0c14b0';ctx.fillRect(0,0,w,h)}
 }
 function drawOpp(cv,b,dead){const ctx=cv.getContext('2d');const[w,h]=fit(cv);const s=Math.min(w/COLS,h/20);ctx.clearRect(0,0,w,h);grid(ctx,0,0,s);if(!b)return;for(let i=0;i<200;i++){const v=b.charCodeAt(i)-48;if(v)cell(ctx,(i%COLS)*s,Math.floor(i/COLS)*s,s,dead?8:v)}}
-const setT=(id,v)=>{const e=$(id),s=String(v);if(e.textContent!==s)e.textContent=s};
+const setE=(e,v)=>{const s=String(v);if(e.textContent!==s)e.textContent=s},setT=(id,v)=>setE($(id),v);
 // 화면에 보이는 값이 바뀐 프레임에만 다시 그린다 (판 내용은 bver 로 추적)
 function viewKey(){const c=G&&G.cur;return G?[mode,wins,code,solo,bver,c&&c.t,c&&c.r,c&&c.x,c&&c.y,G.hold,G.canHold,G.q.slice(0,3).join(''),G.score,G.lines,G.alive,G.pend.join()].join('|'):mode+'|'+wins+'|'+code+'|'+solo}
 function draw(){
   const k=viewKey();if(k===drawKey)return;drawKey=k;
   drawBoard();drawMini($('hold'),[G?G.hold:''],G&&!G.canHold);drawMini($('next'),G?G.q.slice(0,3):['','','']);
   setT('sc',G?G.score.toLocaleString('ko-KR'):0);setT('ln',(G?G.lines:0)+' · '+(G?lvl():1));setT('wn',wins);setT('rm',code?code.toUpperCase():solo?'연습':'-');
-  const p=G?G.pend.reduce((a,b)=>a+b,0):0;$('meter').style.height=Math.min(100,p*5)+'%';
+  const p=G?G.pend.reduce((a,b)=>a+b,0):0,mh=Math.min(100,p*5)+'%',me=$('meter');if(me.style.height!==mh)me.style.height=mh;
 }
-const cleanMsg=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,100);
-let chatSeq=0,chatOut=[],chatSeen={};
+const cleanMsg=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]|\udb40[\udc00-\udc7f]/g,'').trim().slice(0,100);
+let chatSeq=0,chatOut=[],chatSeen=obj(),chatT=0;
 function addChat(who,text,sys){const log=$('clog');const p=document.createElement('p');if(sys)p.className='sys';else{const b=document.createElement('b');b.textContent=who;p.append(b)}p.append(text);log.append(p);while(log.children.length>80)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 function chatOn(on){$('cin').disabled=$('csend').disabled=!on;if(on){$('clog').textContent='';addChat('','방 '+code.toUpperCase()+'에 들어왔어요. 인사해 보세요!',true)}}
-function sendChat(){const i=$('cin');const t=cleanMsg(i.value);i.value='';if(!t||!nr||!joinedAt)return;chatOut=[...chatOut,[++chatSeq,t]].slice(-3);addChat(name,t);sendPresence()}
+function sendChat(){const i=$('cin');const t=cleanMsg(i.value);i.value='';if(!t||!nr||!joinedAt)return;chatOut=[...chatOut,[++chatSeq,t]].slice(-3);addChat(name,t);sendPresence();
+  // 상태는 2초마다 다시 가므로 10초면 방 안 사람에게 여러 번 닿는다. 그 뒤엔 빼서 매 전송마다 싣지 않는다
+  clearTimeout(chatT);chatT=setTimeout(()=>{chatOut=[];sendPresence()},10000)}
 // 채팅은 각자 상태(presence)에 최근 3개를 실어 보낸다. 처음 본 사람의 지난 메시지는 건너뛴다
 function readChats(ps){for(const p of ps){if(p.sameTab||!p.presence)continue;const cm=Array.isArray(p.presence.cm)?p.presence.cm.filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&typeof e[1]==='string').sort((a,b)=>a[0]-b[0]):[];
   if(!(p.peer in chatSeen)){chatSeen[p.peer]=Math.max(0,...cm.map(e=>e[0]));continue}
@@ -290,7 +298,7 @@ function sendAttack(n){
   if(!opp.length)return;const t=opp[tgt++%opp.length];atk[t.peer]=(atk[t.peer]||0)+n;
   showMsg('공격 +'+n+' → '+(clean(t.presence.nm)||'상대'));sendPresence();
 }
-function startRound(r,seed){myRound=r;solo=false;atk={};seen={};tgt=0;newGame(seed);mode='count';countEnd=performance.now()+3000;resultText='';sendPresence();renderOverlay()}
+function startRound(r,seed){myRound=r;solo=false;atk=obj();seen=obj();tgt=0;newGame(seed);mode='count';countEnd=performance.now()+3000;resultText='';sendPresence();renderOverlay()}
 function startSolo(){solo=true;myRound=0;newGame((Math.random()*2147483647)|0);mode='count';countEnd=performance.now()+3000;renderOverlay()}
 function startGameHost(){if(!amHost())return;const ps=players();H={hp:'play',hr:Math.max(H.hr,myRound)+1,hs:(Math.random()*2147483647)|0,hpl:ps.map(p=>p.peer).slice(0,MAXP),hw:'',endAt:0};sendPresence();onRoomPeers()}
 function hostCheck(){
@@ -343,9 +351,9 @@ function renderOpps(){
     let el=oppEls.get(p.peer);
     if(!el){el=document.createElement('div');el.className='opp';el.innerHTML='<div class="nm"><span></span><span></span></div><canvas></canvas><div class="st"></div>';box.append(el);oppEls.set(p.peer,el);ro&&ro.observe(el.querySelector('canvas'))}
     const pr=p.presence;const sp=el.querySelectorAll('.nm span');
-    sp[0].textContent=(clean(pr.nm)||'이름 없음')+(p.isMe?' (내 다른 탭)':'');sp[1].textContent='★'+(Number(pr.w)|0);
+    setE(sp[0],(clean(pr.nm)||'이름 없음')+(p.isMe?' (내 다른 탭)':''));setE(sp[1],'★'+(Number(pr.w)|0));
     const inRound=hs.hp!=='lobby'&&pr.rd===hs.hr;const st=inRound&&pr.st==='dead'?'탈락':inRound&&pr.st==='play'?'게임 중':'대기';
-    el.querySelector('.st').textContent=st+' · '+(Number(pr.sc)|0).toLocaleString('ko-KR')+'점 · '+(Number(pr.ln)|0)+'줄';
+    setE(el.querySelector('.st'),st+' · '+(Number(pr.sc)|0).toLocaleString('ko-KR')+'점 · '+(Number(pr.ln)|0)+'줄');
     el.classList.toggle('dead',st==='탈락');
     // 상대 판은 메시지마다(최대 초당 10번 x 인원수) 들어오므로 모양이 바뀐 경우에만 다시 그린다
     const cv=el.querySelector('canvas'),b=typeof pr.b==='string'&&/^[0-8]{200}$/.test(pr.b)?pr.b:'',ok=b+(st==='탈락');
@@ -353,7 +361,7 @@ function renderOpps(){
   }
 }
 // 캔버스 크기가 바뀌면(창 크기·글꼴 로딩·화면 배율) 다음 프레임에 새로 그린다
-function redrawAll(){drawKey='';for(const el of oppEls.values())el.querySelector('canvas')._k='';if(nr)renderOpps()}
+function redrawAll(){drawKey='';for(const id of['bd','hold','next'])$(id)._sz=null;for(const el of oppEls.values()){const cv=el.querySelector('canvas');cv._k='';cv._sz=null}if(nr)renderOpps()}
 const ro=typeof ResizeObserver==='function'?new ResizeObserver(redrawAll):null;
 if(ro)for(const id of['bd','hold','next'])ro.observe($(id));else addEventListener('resize',redrawAll); // 구형 브라우저
 // 화면 배율만 바뀌는 경우(확대·축소, 배율 다른 모니터로 이동)는 크기 변화가 없을 수 있어 따로 잡는다
@@ -366,7 +374,7 @@ async function joinRoom(c){
   if(!/^[a-z0-9]{4}$/.test(c)){showMsg('방 코드는 4글자예요');return}
   setNet('방에 들어가는 중…');
   let r;joining=true;try{r=await room.join('blk-'+c)}catch(e){setNet('방에 못 들어갔어요. 다시 눌러 주세요');showMsg('연결 실패');return}finally{joining=false}
-  nr=r;code=c;solo=false;G=null;myRound=0;lastCounted=0;wins=0;joinedAt=0;atk={};seen={};chatOut=[];chatSeen={};
+  nr=r;code=c;solo=false;G=null;myRound=0;lastCounted=0;wins=0;joinedAt=0;atk=obj();seen=obj();chatOut=[];chatSeen=obj();clearTimeout(chatT);
   H={hp:'lobby',hr:0,hs:0,hpl:[],hw:'',endAt:0};lastH=null;wasHost=false;
   try{location.hash='room-'+c}catch(e){}
   r.onPeers(onRoomPeers,()=>{setNet('연결이 끊겼어요')});
@@ -395,7 +403,7 @@ function renderRooms(){
 /* ---------- 화면 위 안내판 ---------- */
 const VIEWS={
   lobby:()=>'<h2>블록 대결</h2><p>이름을 정하고 방을 만들거나 친구 방에 들어가세요.</p><label class="lab" for="nmI">내 이름</label><input id="nmI" maxlength="12" autocomplete="off"><button id="mk">방 만들기</button><div class="row"><input id="cdI" maxlength="4" placeholder="방 코드 4글자" autocomplete="off" autocapitalize="off" aria-label="방 코드"><button id="go">입장</button></div><div class="rooms" id="rlist"></div><button class="ghost" id="solo">혼자 연습</button><p id="nethint"></p>',
-  wait:()=>'<p>방 코드</p><div class="code" id="cd"></div><p>친구에게 코드를 알려 주거나 이 페이지 링크를 보내 주세요. 링크 끝에 #room-코드가 붙어 있으면 바로 들어와요.</p><button class="ghost" id="cp">링크 복사</button><ul class="plist" id="pl"></ul><button id="st">대결 시작</button><p id="sth"></p><button class="ghost" id="lv">방 나가기</button>',
+  wait:()=>'<p>방 코드</p><div class="code" id="cd"></div><p>친구에게 코드를 알려 주거나 이 페이지 링크를 보내 주세요. 링크 끝에 #room-코드가 붙어 있으면 바로 들어와요.</p><input id="lk" readonly aria-label="방 링크"><button class="ghost" id="cp">링크 복사</button><ul class="plist" id="pl"></ul><button id="st">대결 시작</button><p id="sth"></p><button class="ghost" id="lv">방 나가기</button>',
   count:()=>'<p>준비!</p><div class="big" id="cn">3</div><p>← → 이동 · ↑ 회전 · Space 떨어뜨리기</p>',
   dead:()=>'<h2>탈락!</h2><p>다른 사람들의 판이 끝나길 기다리는 중이에요.</p>',
   over:()=>'<h2 id="res"></h2><p>잠시 후 대기실로 돌아가요.</p>',
@@ -409,12 +417,13 @@ function renderOverlay(){
 }
 function bindOv(){
   const ni=$('nmI');if(ni){ni.value=name;ni.addEventListener('input',()=>{const v=clean(ni.value);if(!v)return;name=v;try{localStorage.setItem('blk-name',v)}catch(e){}if(room)room.presence({nm:name}).catch(()=>{});dirty=true})}
+  const lk=$('lk');if(lk)lk.addEventListener('focus',()=>lk.select());
   const ci=$('cdI');if(ci)ci.addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom(ci.value)});
 }
 function fillOv(){
   if(mode==='lobby'){const on=!!room;$('mk').disabled=!on;$('go').disabled=!on;$('nethint').textContent=on?'':roomTried?'이 화면에서는 온라인 방에 연결할 수 없어요. 혼자 연습은 돼요.':'온라인 연결 중…';renderRooms()}
   if(mode==='wait'){
-    setT('cd',code.toUpperCase());const ul=$('pl');const h=hostPeer(),ps=players();
+    setT('cd',code.toUpperCase());const li=$('lk'),st=shareText();if(li.value!==st)li.value=st;const ul=$('pl');const h=hostPeer(),ps=players();
     const lk=ps.map(p=>[p.peer,p.presence.nm,p.presence.w,h&&h.peer===p.peer].join('\u0001')).join('|');
     if(ul._k!==lk){ul._k=lk;ul.textContent='';for(const p of ps){const li=document.createElement('li');const a=document.createElement('span');a.textContent=(clean(p.presence.nm)||'이름 없음')+(p.sameTab?' (나)':'');const b=document.createElement('span');b.textContent=(h&&h.peer===p.peer?'방장 · ':'')+'★'+(Number(p.presence.w)|0);li.append(a,b);ul.append(li)}}
     const host=amHost(),n=ps.length;$('st').hidden=!host;$('st').textContent=n>1?'대결 시작 ('+n+'명)':'혼자 먼저 해 보기';
@@ -431,9 +440,22 @@ $('ov').addEventListener('click',e=>{
   else if(id==='back'){G=null;solo=false;mode='lobby';renderOverlay()}
   else if(id==='lv')leaveRoom();
   else if(id==='st')startGameHost();
-  else if(id==='cp'){const t=location.href;try{navigator.clipboard.writeText(t).then(()=>showMsg('링크를 복사했어요'),()=>showMsg('코드: '+code.toUpperCase()))}catch(_){showMsg('코드: '+code.toUpperCase())}}
+  else if(id==='cp')shareRoom();
   else if(b.dataset.room)joinRoom(b.dataset.room);
 });
+// 공유 주소는 현재 주소(검색어·다른 해시 포함)가 아니라 페이지 주소 + 방 해시로 직접 만든다.
+// claude.ai 방(noList 없음)과 파일로 연 경우(file://)는 남이 열 수 있는 주소가 없으므로 코드만 준다
+function shareText(){return room&&room.noList&&/^https?:$/.test(location.protocol)?location.origin+location.pathname+'#room-'+code:code.toUpperCase()}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){} // http 주소·인앱 브라우저·권한 거부면 여기서 실패
+  const a=document.createElement('textarea'),f=document.activeElement;a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();if(f&&f.focus)f.focus();return ok}
+async function shareRoom(){
+  const t=shareText(),isLink=t.includes('#');
+  if(isLink&&navigator.share&&matchMedia('(hover:none)').matches){try{await navigator.share({title:'블록 대결',url:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(await copyText(t)){showMsg(isLink?'링크를 복사했어요':'방 코드를 복사했어요');return}
+  const lk=$('lk');if(lk){lk.focus();lk.select()}showMsg('위 칸을 길게 눌러 복사해 주세요');
+}
 function hashRoom(){const m=location.hash.match(/^#room-([a-z0-9]{4})$/);return m?m[1]:''}
 addEventListener('hashchange',async()=>{const c=hashRoom();if(c&&c!==code&&room){if(nr)await leaveRoom();joinRoom(c)}});
 
@@ -448,26 +470,37 @@ function mqttJoin(name){
   const base='blkdg/v2/'+name+'/';
   let mine={},others=new Map(),heard=new Map(),pcb=()=>{},ccb=()=>{},closed=false,sendT=0,lastPub=0,cli=null,nonce='',ready=false,readyRes=null,hiddenAt=0;
   const fire=()=>{try{pcb()}catch(e){console.error(e)}};
+  // 상태 메시지가 몰려와도(인원 x 초당 10번, 또는 누가 폭주시켜도) 화면 갱신은 0.05초에 한 번으로 묶는다
+  let fireT=0;const fireSoon=()=>{if(!fireT)fireT=setTimeout(()=>{fireT=0;if(!closed)fire()},50)};
   const status=ok=>{try{ccb(ok)}catch(e){}};
   function pub(){if(sendT){clearTimeout(sendT);sendT=0}if(closed||!cli||!cli.connected)return;lastPub=Date.now();cli.publish(base+'p/'+me,JSON.stringify(mine))}
   // 너무 자주 보내지 않게 0.1초에 한 번으로 묶는다
   function pubSoon(){if(sendT)return;sendT=setTimeout(pub,Math.max(0,100-(Date.now()-lastPub)))}
   function onMsg(t,buf){
-    if(!t.startsWith(base))return;const[kind,id]=t.slice(base.length).split('/');if(!id||id===me)return;
-    if(kind==='p'){let pr;try{pr=JSON.parse(buf.toString())}catch(e){return}
-      if(!pr||typeof pr!=='object'||Array.isArray(pr))return;others.set(id,pr);heard.set(id,Date.now());fire()}
+    // 방 코드만 알면 누구나 이 주제에 쓸 수 있다: id 모양, 크기(정상 상태는 1KB 안팎), 인원 상한을 먼저 거른다
+    if(!t.startsWith(base))return;const[kind,id]=t.slice(base.length).split('/');if(!id||id===me||!/^[a-z0-9]{1,40}$/.test(id))return;
+    if(kind==='p'){if(!buf||buf.length>8192||(!others.has(id)&&others.size>=MAXP*2))return;let pr;try{pr=JSON.parse(buf.toString())}catch(e){return}
+      if(!pr||typeof pr!=='object'||Array.isArray(pr))return;others.set(id,safePr(pr));heard.set(id,Date.now());fireSoon()}
     else if(kind==='hello')pubSoon(); // 새로 온 사람이 바로 나를 보도록
     else if(kind==='bye'){
       // 예전 연결이 남긴 '나감'은 무시: 그 사람이 이미 새 연결로 돌아와 있을 수 있다
       const pr=others.get(id);if(pr&&pr._c&&buf.toString()!==pr._c)return;
       heard.delete(id);if(others.delete(id))fire()}
   }
+  // 받은 상태는 게임이 읽는 필드만, 맞는 타입일 때만 옮긴다. {"j":{"toString":1}} 같은 값이 Number()/String() 에서 예외를 내 화면 루프를 멈추지 않게
+  function safePr(o){const r={},isN=Number.isFinite,arr=Array.isArray;
+    for(const k of['nm','st','b','hp','hw','_c'])if(typeof o[k]==='string')r[k]=o[k].slice(0,200);
+    for(const k of['j','rd','w','sc','ln','hr','hs'])if(isN(o[k]))r[k]=o[k];
+    if(arr(o.hpl))r.hpl=o.hpl.filter(x=>typeof x==='string').slice(0,MAXP);
+    if(arr(o.cm))r.cm=o.cm.filter(e=>arr(e)&&Number.isInteger(e[0])&&typeof e[1]==='string').slice(0,3);
+    if(o.atk&&typeof o.atk==='object'&&arr(o.atk.a))r.atk={r:isN(o.atk.r)?o.atk.r:-1,a:o.atk.a.filter(e=>arr(e)&&typeof e[0]==='string'&&isN(e[1])).slice(0,MAXP)};
+    return r}
   // 연결 하나를 새로 만든다. 휴대폰이 다른 앱에 갔다 오면 예전 연결은 죽어 있는 경우가 많아서 버리고 새로 붙는다
   function connect(){
     if(closed)return;
     const old=cli;if(old){old.removeAllListeners('message');try{old.end(true)}catch(e){}}
     nonce=Math.random().toString(36).slice(2,8);mine._c=nonce;
-    const c=mqtt.connect(BROKER,{clientId:'blk_'+me+'_'+nonce,keepalive:10,reconnectPeriod:1000,connectTimeout:8000,clean:true,
+    const c=mqtt.connect(BROKER,{clientId:'blk_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2),keepalive:10,reconnectPeriod:1000,connectTimeout:8000,clean:true,
       will:{topic:base+'bye/'+me,payload:nonce,qos:0,retain:false}}); // 창을 그냥 닫아도 서버가 대신 '나감'을 알려 준다
     cli=c;c.on('message',onMsg);
     c.on('offline',()=>{if(cli===c)status(false)});c.on('reconnect',()=>{if(cli===c)status(false)});
@@ -480,7 +513,7 @@ function mqttJoin(name){
   // 2초마다 내 상태를 다시 올리고, 7초 넘게 소식 없는 사람은 나간 것으로 본다
   const hb=setInterval(()=>{if(closed)return;pub();const now=Date.now();let ch=false;
     for(const[id,t]of heard)if(now-t>7000){heard.delete(id);others.delete(id);ch=true}if(ch)fire()},2000);
-  function stop(){if(closed)return;closed=true;clearInterval(hb);clearTimeout(sendT);
+  function stop(){if(closed)return;closed=true;clearInterval(hb);clearTimeout(sendT);clearTimeout(fireT);
     document.removeEventListener('visibilitychange',onVis);removeEventListener('online',onOnline);removeEventListener('pagehide',stop);
     if(cli){try{if(cli.connected)cli.publish(base+'bye/'+me,nonce)}catch(e){}cli.end(false)}}
   function onVis(){if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>2000)connect();hiddenAt=0}
