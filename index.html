@@ -33,8 +33,10 @@ h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;color:var(--title)}
 .well{position:relative;height:clamp(380px,72vh,660px);aspect-ratio:1/2;background:var(--scr);border-radius:10px;box-shadow:inset 0 0 0 3px #000,0 0 0 4px #f6ecd933}
 .well>canvas{position:absolute;inset:0;width:100%;height:100%}
 .meter{position:absolute;left:4px;bottom:4px;width:5px;height:0;max-height:calc(100% - 8px);background:var(--hi);border-radius:3px;transition:height .15s}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:16px;background:#0f0c14e8;color:var(--cream);border-radius:10px;text-align:center;overflow:auto}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:16px;background:#0f0c14e8;color:var(--cream);border-radius:10px;text-align:center;overflow:auto}
 .ov[hidden]{display:none}
+/* 가운데 정렬을 자동 여백으로: 내용이 판보다 길면 위쪽이 잘리지 않고 스크롤된다 */
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
 .ov h2{margin:0;font-size:32px;line-height:1.1}
 .ov p{margin:0;font-size:14px;color:#d9c9b6}
 .big{font-size:96px;line-height:1;color:var(--hi)}
@@ -231,6 +233,8 @@ function draw(){
   const p=G?G.pend.reduce((a,b)=>a+b,0):0,mh=Math.min(100,p*5)+'%',me=$('meter');if(me.style.height!==mh)me.style.height=mh;
 }
 const cleanMsg=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]|\udb40[\udc00-\udc7f]/g,'').trim().slice(0,100);
+// 좁은 화면은 채팅 칸이 판 아래라 게임 중엔 안 보인다. 그때만 새 채팅을 위쪽 알림으로 잠깐 띄운다
+const wideChat=matchMedia('(min-width:980px)');
 let chatSeq=0,chatOut=[],chatSeen=obj(),chatT=0;
 function addChat(who,text,sys){const log=$('clog');const p=document.createElement('p');if(sys)p.className='sys';else{const b=document.createElement('b');b.textContent=who;p.append(b)}p.append(text);log.append(p);while(log.children.length>80)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 function chatOn(on){$('cin').disabled=$('csend').disabled=!on;if(on){$('clog').textContent='';addChat('','방 '+code.toUpperCase()+'에 들어왔어요. 인사해 보세요!',true)}}
@@ -240,7 +244,7 @@ function sendChat(){const i=$('cin');const t=cleanMsg(i.value);i.value='';if(!t|
 // 채팅은 각자 상태(presence)에 최근 3개를 실어 보낸다. 처음 본 사람의 지난 메시지는 건너뛴다
 function readChats(ps){for(const p of ps){if(p.sameTab||!p.presence)continue;const cm=Array.isArray(p.presence.cm)?p.presence.cm.filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&typeof e[1]==='string').sort((a,b)=>a[0]-b[0]):[];
   if(!(p.peer in chatSeen)){chatSeen[p.peer]=Math.max(0,...cm.map(e=>e[0]));continue}
-  for(const e of cm)if(e[0]>chatSeen[p.peer]){chatSeen[p.peer]=e[0];const t=cleanMsg(e[1]);if(t)addChat(clean(p.presence.nm)||'상대',t)}}}
+  for(const e of cm)if(e[0]>chatSeen[p.peer]){chatSeen[p.peer]=e[0];const t=cleanMsg(e[1]);if(t){const w=clean(p.presence.nm)||'상대';addChat(w,t);if(mode==='play'&&!wideChat.matches)toast(w+': '+t)}}}}
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2500)}
 let msgT=0;function showMsg(s){const m=$('msg');m.textContent=s;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),900)}
 
